@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — SecureDocs Lite{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">
+      El archivo se cifra en memoria con AES-256-GCM antes de escribirse en <code>storage/</code>.
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('m2_documents.list_docs') }}">Volver al listado</a>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Nuevo documento
+    </h2>
+    <span class="muted text-sm">Tamaño máximo: 10 MB</span>
+  </div>
+
+  <form method="post" action="{{ url_for('m2_documents.upload_doc') }}" enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="file">Archivo</label>
+      <input id="file" name="file" type="file" class="form-control" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="classification">Clasificación</label>
+      <select id="classification" name="classification" class="form-control" required>
+        {% for c in classifications %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="assigned_manager_id">Gerente asignado (ID, opcional)</label>
+      <input id="assigned_manager_id" name="assigned_manager_id" type="number" min="1" class="form-control" placeholder="ej. 2">
+      <p class="form-hint">Se usará por el Módulo 3 para reglas ABAC de acceso.</p>
+    </div>
+
+    <div class="form-group">
+      <button type="submit" class="btn btn-block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Cifrar y subir
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Controles aplicados automáticamente</h2>
+  </div>
+  <ul class="muted text-sm" style="margin: 0; padding-left: 1.25rem; line-height: 1.8;">
+    <li>Nombre almacenado aleatorio (UUID4) con extensión <code>.bin</code>, evitando path traversal.</li>
+    <li>Cifrado AES-256-GCM con nonce aleatorio único de 12 bytes por archivo.</li>
+    <li>Cálculo y registro del SHA-256 del contenido original para verificación de integridad.</li>
+    <li>Etiqueta de autenticación GCM que detecta cualquier alteración en disco.</li>
+  </ul>
+</section>
+{% endblock %}

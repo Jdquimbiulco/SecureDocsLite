@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Auditoría y registros — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Administración · Auditoría y registros{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Auditoría y registros</h1>
+    <p class="page-subtitle">Trazabilidad centralizada de autenticaciones, accesos y operaciones críticas en horario UTC.</p>
+  </div>
+  <span class="badge badge-info">{{ total }} evento{{ "" if total == 1 else "s" }}</span>
+</div>
+
+<section class="card" style="margin-bottom: 1rem;">
+  <div class="card-header">
+    <h2 class="card-title">Filtros</h2>
+    <span class="muted text-sm">Máximo {{ page_size }} eventos por página</span>
+  </div>
+  <form method="get" action="{{ url_for('m3_authz_audit.audit_view') }}"
+        style="display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; padding: 1rem;">
+    <label class="text-sm" style="display: flex; flex-direction: column; gap: .25rem;">
+      Usuario
+      <input type="text" name="username" value="{{ filters.username }}" autocomplete="off">
+    </label>
+    <label class="text-sm" style="display: flex; flex-direction: column; gap: .25rem;">
+      Acción
+      <input type="text" name="action" value="{{ filters.action }}" autocomplete="off">
+    </label>
+    <label class="text-sm" style="display: flex; flex-direction: column; gap: .25rem;">
+      Resultado
+      <select name="result">
+        <option value="" {% if not filters.result %}selected{% endif %}>Todos</option>
+        <option value="ALLOWED" {% if filters.result == "ALLOWED" %}selected{% endif %}>ALLOWED</option>
+        <option value="DENIED" {% if filters.result == "DENIED" %}selected{% endif %}>DENIED</option>
+        <option value="FAILED" {% if filters.result == "FAILED" %}selected{% endif %}>FAILED</option>
+      </select>
+    </label>
+    <button type="submit" class="btn">Filtrar</button>
+    <a class="btn" href="{{ url_for('m3_authz_audit.audit_view') }}">Limpiar</a>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+      </svg>
+      Eventos de seguridad
+    </h2>
+    <span class="muted text-sm">Orden estable: id descendente · Página {{ page }} de {{ total_pages }}</span>
+  </div>
+
+  {% if events %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha (UTC)</th>
+            <th>Usuario</th>
+            <th>Acción</th>
+            <th>Recurso</th>
+            <th>Resultado</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in events %}
+            <tr>
+              <td class="mono text-sm">{{ ev.id }}</td>
+              <td><code>{{ ev.timestamp }}</code></td>
+              <td><strong>{{ ev.username or "anónimo" }}</strong></td>
+              <td><code>{{ ev.action }}</code></td>
+              <td class="mono text-sm">{{ ev.resource }}</td>
+              <td><span class="badge badge-{{ ev.result|lower }}">{{ ev.result }}</span></td>
+              <td class="text-sm muted">{{ ev.detail }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin: 1rem;">No hay eventos de auditoría para los filtros seleccionados.</p>
+  {% endif %}
+</section>
+
+{% if total_pages > 1 %}
+<nav aria-label="Paginación de auditoría" style="display: flex; gap: .75rem; align-items: center; margin-top: 1rem;">
+  {% if page > 1 %}
+    <a class="btn" href="{{ url_for('m3_authz_audit.audit_view', username=filters.username, action=filters.action, result=filters.result, page=page-1) }}">Anterior</a>
+  {% endif %}
+  <span class="muted text-sm">Página {{ page }} de {{ total_pages }} · {{ total }} eventos</span>
+  {% if page < total_pages %}
+    <a class="btn" href="{{ url_for('m3_authz_audit.audit_view', username=filters.username, action=filters.action, result=filters.result, page=page+1) }}">Siguiente</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

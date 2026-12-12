@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Auditoría y registros — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Administración · Auditoría y registros{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Auditoría y registros</h1>
+    <p class="page-subtitle">Trazabilidad centralizada de autenticaciones, accesos y operaciones críticas en horario UTC.</p>
+  </div>
+  <span class="badge badge-info">{{ events|length if events is defined else 0 }} eventos recientes</span>
+</div>
+
+<div class="stub-banner" role="note">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;">
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  </svg>
+  <span><strong>Módulo 3 en desarrollo</strong> — Dueño: {{ owner }} · El registro <code>audit.log()</code> ya es funcional; falta activar las reglas RBAC/ABAC en <code>authorize()</code>.</span>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+      </svg>
+      Eventos de seguridad recientes
+    </h2>
+    <span class="muted text-sm">Últimos 50 registros</span>
+  </div>
+
+  {% if events is defined and events %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fecha (UTC)</th>
+            <th>Usuario</th>
+            <th>Acción</th>
+            <th>Recurso</th>
+            <th>Resultado</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in events %}
+            <tr>
+              <td><code>{{ ev.timestamp }}</code></td>
+              <td><strong>{{ ev.username or "anónimo" }}</strong></td>
+              <td><code>{{ ev.action }}</code></td>
+              <td class="mono text-sm">{{ ev.resource }}</td>
+              <td><span class="badge badge-{{ ev.result|lower }}">{{ ev.result }}</span></td>
+              <td class="text-sm muted">{{ ev.detail }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin-bottom: 0;">No hay eventos de auditoría registrados todavía.</p>
+  {% endif %}
+</section>
+{% endblock %}

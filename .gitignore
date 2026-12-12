@@ -1,0 +1,33 @@
+# Claves, certificados y secretos
+keys/*
+!keys/.gitkeep
+*.pem
+*.key
+
+# Almacenamiento de documentos cifrados
+storage/*
+!storage/.gitkeep
+
+# Base de datos SQLite e instancia local
+instance/*
+!instance/.gitkeep
+*.db
+*.sqlite3
+
+# Entorno virtual y variables locales
+.venv/
+venv/
+.env
+
+# Cachés de Python y pytest
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos de editor / SO
+.vscode/
+.idea/
+.DS_Store

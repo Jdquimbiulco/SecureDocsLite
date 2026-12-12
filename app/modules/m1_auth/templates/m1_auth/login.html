@@ -1,0 +1,51 @@
+{% extends "auth_base.html" %}
+{% block title %}Iniciar sesión — SecureDocs Lite{% endblock %}
+{% block content %}
+<div class="auth-steps" aria-label="Progreso de autenticación: paso 1 de 2">
+  <span class="auth-step active"></span>
+  <span class="auth-step"></span>
+</div>
+
+<h1>Iniciar sesión</h1>
+<p class="muted text-sm" style="margin-top: 0; margin-bottom: 1.4rem;">
+  Paso 1 de 2: ingresa tus credenciales empresariales. Luego validaremos tu segundo factor TOTP.
+</p>
+
+<form method="post" action="{{ url_for('m1_auth.login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-group">
+    <label class="form-label" for="username">Usuario</label>
+    <input
+      id="username"
+      name="username"
+      type="text"
+      class="form-control"
+      placeholder="ej. admin"
+      required
+      autocomplete="username"
+      autofocus
+    >
+  </div>
+
+  <div class="form-group" style="margin-bottom: 1.35rem;">
+    <label class="form-label" for="password">Contraseña</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      class="form-control"
+      placeholder="••••••••••••"
+      required
+      autocomplete="current-password"
+    >
+  </div>
+
+  <button type="submit" class="btn btn-block">
+    <span>Continuar a verificación MFA</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+    </svg>
+  </button>
+</form>
+{% endblock %}

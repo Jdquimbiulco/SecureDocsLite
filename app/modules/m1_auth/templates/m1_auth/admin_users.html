@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Usuarios y roles — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Administración · Usuarios y roles{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Usuarios y roles</h1>
+    <p class="page-subtitle">Administra las cuentas del sistema, sus roles RBAC y el enrolamiento MFA inicial.</p>
+  </div>
+  <span class="badge badge-info">{{ users|length }} usuarios registrados</span>
+</div>
+
+{% if enrolled_user %}
+  <section class="card" aria-label="Enrolamiento MFA del nuevo usuario">
+    <div class="card-header">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Enrolamiento MFA inicial — {{ enrolled_user.username }}
+      </h2>
+      <span class="badge badge-ok">Visible solo ahora</span>
+    </div>
+
+    <div class="qr-panel" style="margin-bottom: 0;">
+      <div class="qr-frame">
+        <img src="{{ enrolled_user.qr_data_uri }}" alt="Código QR TOTP para {{ enrolled_user.username }}">
+      </div>
+      <div class="qr-info">
+        <h3>Escanea este QR antes del primer inicio de sesión</h3>
+        <p class="text-sm muted" style="margin: 0 0 0.75rem;">
+          Entrega este código QR al usuario <strong>{{ enrolled_user.username }}</strong>
+          ({{ enrolled_user.role }} · {{ enrolled_user.department }}) para que lo registre en su app autenticadora.
+          Por seguridad, este secreto no se vuelve a mostrar en esta vista.
+        </p>
+        <div class="text-sm">
+          <div class="form-label" style="margin-bottom: 0.2rem;">Clave manual (Base32)</div>
+          <code style="word-break: break-all; display: inline-block;">{{ enrolled_user.totp_secret }}</code>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="8.5" cy="7" r="4"/>
+        <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+      </svg>
+      Registrar nuevo usuario
+    </h2>
+  </div>
+
+  <form method="post" action="{{ url_for('m1_auth.admin_users') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="username">Usuario</label>
+      <input id="username" name="username" type="text" class="form-control" placeholder="ej. analista_ti" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="password">Contraseña (mín. 8)</label>
+      <input id="password" name="password" type="password" minlength="8" class="form-control" placeholder="••••••••" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="role">Rol</label>
+      <select id="role" name="role" class="form-control" required>
+        {% for r in roles %}
+          <option value="{{ r }}">{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="department">Departamento</label>
+      <input id="department" name="department" type="text" class="form-control" placeholder="Finanzas / TI" required>
+    </div>
+
+    <div class="form-group">
+      <button type="submit" class="btn btn-block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Crear y generar QR
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      Directorio de usuarios
+    </h2>
+    <span class="muted text-sm">Hashes Argon2 y secretos TOTP ocultos</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Departamento</th>
+          <th>MFA</th>
+          <th>Creado (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="mono muted">#{{ u.id }}</td>
+            <td><strong>{{ u.username }}</strong></td>
+            <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+            <td>{{ u.department }}</td>
+            <td><span class="badge badge-ok">TOTP Activo</span></td>
+            <td><code>{{ u.created_at }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

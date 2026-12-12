@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Autenticación y MFA — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Seguridad de cuenta · Autenticación y MFA{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Autenticación y MFA</h1>
+    <p class="page-subtitle">Gestiona el segundo factor TOTP (RFC 6238) asociado a tu cuenta.</p>
+  </div>
+  <span class="badge badge-ok">MFA Habilitado</span>
+</div>
+
+<div class="split-grid">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Código QR de vinculación
+      </h2>
+    </div>
+
+    <div class="qr-panel" style="margin-bottom: 0;">
+      <div class="qr-frame">
+        <img src="{{ qr_data_uri }}" alt="Código QR TOTP para {{ user.username }}">
+      </div>
+      <div class="qr-info">
+        <h3>Usuario: {{ user.username }}</h3>
+        <p class="text-sm muted" style="margin: 0 0 0.75rem;">
+          Escanea este código con Google Authenticator, Aegis, Authy o Microsoft Authenticator.
+        </p>
+        <div class="text-sm">
+          <div class="form-label" style="margin-bottom: 0.2rem;">Clave manual (Base32)</div>
+          <code style="word-break: break-all; display: inline-block;">{{ totp_secret }}</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Configuración de seguridad
+      </h2>
+    </div>
+
+    <table class="kv-table" style="margin-bottom: 1.25rem;">
+      <tr>
+        <th>Algoritmo de contraseña</th>
+        <td><span class="badge badge-info">Argon2id</span></td>
+      </tr>
+      <tr>
+        <th>Segundo factor</th>
+        <td><span class="badge badge-ok">TOTP · 6 dígitos / 30s</span></td>
+      </tr>
+      <tr>
+        <th>Rol actual</th>
+        <td><span class="badge badge-{{ user.role }}">{{ user.role }}</span></td>
+      </tr>
+      <tr>
+        <th>Departamento</th>
+        <td>{{ user.department }}</td>
+      </tr>
+    </table>
+
+    <form method="post" action="{{ url_for('m1_auth.mfa_setup') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Regenerar secreto TOTP
+      </button>
+      <div class="form-hint">Al regenerar el secreto tendrás que volver a escanear el QR en tu app autenticadora.</div>
+    </form>
+  </section>
+</div>
+{% endblock %}

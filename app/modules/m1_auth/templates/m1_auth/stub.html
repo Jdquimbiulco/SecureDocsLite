@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — SecureDocs Lite{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">{{ description }}</p>
+  </div>
+</div>
+
+<div class="stub-banner" role="note">
+  <span><strong>Módulo 1</strong> — Dueño: {{ owner }} · Ruta: <code>{{ endpoint }}</code></span>
+</div>
+
+<section class="card">
+  <p class="muted" style="margin: 0;">Vista base disponible.</p>
+</section>
+{% endblock %}

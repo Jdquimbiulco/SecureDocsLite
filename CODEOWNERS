@@ -1,0 +1,31 @@
+# CODEOWNERS — SecureDocs Lite
+# Reemplazar los marcadores por los usuarios reales de GitHub del equipo.
+
+# Archivos congelados (requieren revisión de todo el grupo)
+/schema.sql                     @juan @jerson @erickoso @jaguaquin
+/app/__init__.py                @juan @jerson @erickoso @jaguaquin
+/app/config.py                  @juan @jerson @erickoso @jaguaquin
+/app/db.py                      @juan @jerson @erickoso @jaguaquin
+/app/shared/                    @juan @jerson @erickoso @jaguaquin
+/app/templates/base.html        @juan @jerson @erickoso @jaguaquin
+/docs/CONTRATOS.md              @juan @jerson @erickoso @jaguaquin
+
+# Módulos por dueño
+/app/modules/m1_auth/           @juan
+/tests/test_m1_auth.py          @juan
+/docs/modulo-1-auth.md          @juan
+
+/app/modules/m2_documents/      @jerson
+/scripts/tamper.py              @jerson
+/tests/test_m2_documents.py     @jerson
+/docs/modulo-2-documentos.md    @jerson
+
+/app/modules/m3_authz_audit/    @erickoso
+/tests/test_m3_authz_audit.py   @erickoso
+/docs/modulo-3-authz-auditoria.md @erickoso
+
+/app/modules/m4_signing_tls/    @jaguaquin
+/run.py                         @jaguaquin
+/scripts/gen_cert.sh            @jaguaquin
+/tests/test_m4_signing_tls.py   @jaguaquin
+/docs/modulo-4-firma-https.md   @jaguaquin

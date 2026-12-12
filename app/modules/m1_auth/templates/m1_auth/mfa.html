@@ -1,0 +1,47 @@
+{% extends "auth_base.html" %}
+{% block title %}Verificación MFA — SecureDocs Lite{% endblock %}
+{% block content %}
+<div class="auth-steps" aria-label="Progreso de autenticación: paso 2 de 2">
+  <span class="auth-step done"></span>
+  <span class="auth-step active"></span>
+</div>
+
+<h1>Verificación MFA</h1>
+<p class="muted text-sm" style="margin-top: 0; margin-bottom: 1.4rem;">
+  Paso 2 de 2 para <strong>{{ username }}</strong>: introduce el código de 6 dígitos generado por tu aplicación autenticadora.
+</p>
+
+<form method="post" action="{{ url_for('m1_auth.mfa') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-group" style="margin-bottom: 1.35rem;">
+    <label class="form-label" for="totp_code">Código TOTP (6 dígitos)</label>
+    <input
+      id="totp_code"
+      name="totp_code"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]{6}"
+      maxlength="6"
+      placeholder="000000"
+      class="form-control otp-input"
+      required
+      autocomplete="one-time-code"
+      autofocus
+    >
+    <div class="form-hint">El código se renueva cada 30 segundos (Google Authenticator, Aegis, Authy).</div>
+  </div>
+
+  <button type="submit" class="btn btn-block">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </svg>
+    <span>Verificar e ingresar</span>
+  </button>
+</form>
+
+<p class="text-sm" style="margin-top: 1.25rem; margin-bottom: 0; text-align: center;">
+  <a href="{{ url_for('m1_auth.logout') }}">Cancelar e iniciar sesión con otra cuenta</a>
+</p>
+{% endblock %}

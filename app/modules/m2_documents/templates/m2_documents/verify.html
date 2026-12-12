@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — SecureDocs Lite{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">
+      Recálculo de SHA-256 y validación de la etiqueta de autenticación AES-256-GCM.
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('m2_documents.view_doc', doc_id=doc.id) }}">Volver al detalle</a>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+      </svg>
+      Resultado de la verificación
+    </h2>
+    {% if result.ok %}
+      <span class="badge badge-ok">Íntegro</span>
+    {% else %}
+      <span class="badge badge-failed">Integridad comprometida</span>
+    {% endif %}
+  </div>
+
+  {% if result.ok %}
+    <div class="flash flash-success" style="margin-bottom: 1rem;">
+      El archivo cifrado supera la validación GCM y su SHA-256 coincide con el registrado.
+    </div>
+  {% else %}
+    <div class="flash flash-error" style="margin-bottom: 1rem;">
+      {{ result.error or "El archivo no superó la verificación de integridad." }}
+    </div>
+  {% endif %}
+
+  <table class="kv-table" style="margin-bottom: 1.25rem;">
+    <tr><th>Documento</th><td class="mono">#{{ doc.id }} — {{ doc.original_filename }}</td></tr>
+    <tr><th>Archivo cifrado presente</th><td>{{ "Sí" if result.exists else "No" }}</td></tr>
+    <tr><th>Tamaño en disco</th><td>{{ result.size ~ " bytes" if result.size is not none else "—" }}</td></tr>
+    <tr><th>Etiqueta GCM válida</th><td>{{ "Sí" if result.gcm_ok else "No" }}</td></tr>
+    <tr><th>SHA-256 coincide</th><td>{{ "Sí" if result.sha256_ok else "No" }}</td></tr>
+    <tr><th>SHA-256 registrado</th><td><code class="truncate-hash" title="{{ result.expected_sha256 }}">{{ result.expected_sha256 or "—" }}</code></td></tr>
+    <tr><th>SHA-256 calculado</th><td><code class="truncate-hash" title="{{ result.computed_sha256 or '' }}">{{ result.computed_sha256 or "—" }}</code></td></tr>
+  </table>
+
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('m2_documents.verify_integrity', doc_id=doc.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn">Volver a verificar</button>
+    </form>
+    <a class="btn btn-secondary" href="{{ url_for('m2_documents.download_doc', doc_id=doc.id) }}">Intentar descargar</a>
+  </div>
+</section>
+{% endblock %}

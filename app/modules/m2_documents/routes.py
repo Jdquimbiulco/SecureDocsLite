@@ -36,9 +36,13 @@ def _username(user) -> str | None:
 @bp.route("/documents/")
 def list_docs():
     user = current_user()
-    if not authorize(user, "read", resource="documents"):
-        abort(403)
-    docs = list_documents()
+    # La colección no concede acceso por sí misma: se autoriza cada documento
+    # y solo se muestran los metadatos permitidos por RBAC/ABAC (M3).
+    docs = [
+        doc
+        for doc in list_documents()
+        if authorize(user, "read", resource=f"document:{doc['id']}")
+    ]
     return render_template(
         "m2_documents/list.html",
         title="Documentos",

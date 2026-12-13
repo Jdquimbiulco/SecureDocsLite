@@ -86,7 +86,8 @@ def test_p04_cifrado_y_descarga_integra(app, client):
 @pytest.mark.caso(id="P05", objetivo="Detección de manipulación en archivo cifrado (GCM y SHA-256)")
 def test_p05_deteccion_manipulacion(app, client):
     """Objetivo: Comprobar que modificar 1 byte en el archivo cifrado es detectado."""
-    with login_as("admin"):
+    # La carga corresponde al rol empleado según la matriz RBAC de M3.
+    with login_as("empleado1"):
         doc_id = _upload_document(client, classification="confidencial")
 
         with app.app_context():

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Firma digital RSA · {{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">
+      Firma RSA-3072 (RSA-PSS + SHA-256) sobre el digest almacenado en la tabla <code>documents</code>.
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('m2_documents.view_doc', doc_id=doc.id) }}">Volver al detalle</a>
+</div>
+
+{% if not keys_status.private %}
+  <div class="flash flash-error" style="margin-bottom: 1rem;">
+    No existe <code>keys/rsa_private.pem</code>. Genera las claves con
+    <code>python scripts/init_keys.py</code> antes de firmar.
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+      </svg>
+      Documento a firmar
+    </h2>
+    <span class="badge badge-{{ doc.classification }}">{{ doc.classification }}</span>
+  </div>
+
+  <table class="kv-table" style="margin-bottom: 1.25rem;">
+    <tr><th>ID</th><td class="mono">#{{ doc.id }}</td></tr>
+    <tr><th>Archivo</th><td><strong>{{ doc.original_filename }}</strong></td></tr>
+    <tr><th>Departamento</th><td>{{ doc.department }}</td></tr>
+    <tr><th>Clasificación</th><td><span class="badge badge-{{ doc.classification }}">{{ doc.classification }}</span></td></tr>
+    <tr><th>Gerente asignado (ID)</th><td>{{ doc.assigned_manager_id or "—" }}</td></tr>
+    <tr><th>SHA-256 a firmar</th><td><code class="truncate-hash" title="{{ doc.sha256 }}">{{ doc.sha256 }}</code></td></tr>
+  </table>
+
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('m4_signing_tls.sign_doc', doc_id=doc.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn" {% if not keys_status.private %}disabled{% endif %}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+        </svg>
+        Firmar con RSA-3072
+      </button>
+    </form>
+    <a class="btn btn-secondary" href="{{ url_for('m4_signing_tls.verify_doc', doc_id=doc.id) }}">Ir a verificar firma</a>
+  </div>
+</section>
+
+{% if latest %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Firma registrada más reciente</h2>
+      <span class="badge badge-ok">RSA-PSS + SHA-256</span>
+    </div>
+    <table class="kv-table">
+      <tr><th>ID de firma</th><td class="mono">#{{ latest.id }}</td></tr>
+      <tr><th>Firmado por</th><td>{{ latest.signer_username }} (ID {{ latest.signer_id }})</td></tr>
+      <tr><th>Fecha (UTC)</th><td><code>{{ latest.created_at }}</code></td></tr>
+      <tr><th>Hash firmado</th><td><code class="truncate-hash" title="{{ latest.signed_hash }}">{{ latest.signed_hash }}</code></td></tr>
+      <tr><th>Tamaño de firma</th><td>{{ latest.signature_size }} bytes</td></tr>
+      <tr><th>Huella SHA-256 de la firma</th><td><code>{{ latest.signature_fingerprint }}…</code></td></tr>
+    </table>
+  </section>
+{% else %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Sin firma registrada</h2>
+    </div>
+    <p class="muted" style="margin-bottom: 0;">
+      Este documento aún no tiene una firma digital. Usa el botón «Firmar con RSA-3072».
+    </p>
+  </section>
+{% endif %}
+
+{% if signatures|length > 1 %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Historial de firmas</h2>
+      <span class="muted text-sm">Últimas {{ signatures|length }}</span>
+    </div>
+    <table class="kv-table">
+      <thead>
+        <tr><th>ID</th><th>Firmante</th><th>Fecha (UTC)</th><th>Hash firmado</th><th>Tamaño</th></tr>
+      </thead>
+      <tbody>
+        {% for sig in signatures %}
+          <tr>
+            <td class="mono">#{{ sig.id }}</td>
+            <td>{{ sig.signer_username }}</td>
+            <td><code>{{ sig.created_at }}</code></td>
+            <td><code class="truncate-hash" title="{{ sig.signed_hash }}">{{ sig.signed_hash }}</code></td>
+            <td>{{ sig.signature_size }} B</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endif %}
+{% endblock %}

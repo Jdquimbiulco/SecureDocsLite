@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — SecureDocs Lite{% endblock %}
+{% block topbar_title %}Verificación de firma RSA · {{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">
+      Se recalcula el SHA-256 del archivo subido y se verifica con la firma RSA-PSS almacenada.
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('m2_documents.view_doc', doc_id=doc.id) }}">Volver al detalle</a>
+</div>
+
+{% if latest %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Firma de referencia</h2>
+      <span class="badge badge-info">signature_id #{{ latest.id }}</span>
+    </div>
+    <table class="kv-table" style="margin-bottom: 0;">
+      <tr><th>Documento</th><td class="mono">#{{ doc.id }} — {{ doc.original_filename }}</td></tr>
+      <tr><th>Firmado por</th><td>{{ latest.signer_username }} (ID {{ latest.signer_id }})</td></tr>
+      <tr><th>Fecha (UTC)</th><td><code>{{ latest.created_at }}</code></td></tr>
+      <tr><th>Hash firmado</th><td><code class="truncate-hash" title="{{ latest.signed_hash }}">{{ latest.signed_hash }}</code></td></tr>
+      <tr><th>SHA-256 registrado en BD</th><td><code class="truncate-hash" title="{{ doc.sha256 }}">{{ doc.sha256 }}</code></td></tr>
+    </table>
+  </section>
+{% else %}
+  <div class="flash flash-warning" style="margin-bottom: 1rem;">
+    Este documento todavía no tiene firma. <a href="{{ url_for('m4_signing_tls.sign_doc', doc_id=doc.id) }}">Firmarlo primero</a>.
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Verificar firma</h2>
+    <span class="badge badge-neutral">RSA-PSS + SHA-256</span>
+  </div>
+
+  <form method="post" action="{{ url_for('m4_signing_tls.verify_doc', doc_id=doc.id) }}"
+        enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="file">Archivo a verificar (opcional si usas el hash registrado)</label>
+      <input id="file" name="file" type="file" class="form-control">
+      <p class="form-hint">
+        El SHA-256 se calcula en memoria. Si el archivo se alteró, la firma fallará (P07).
+      </p>
+    </div>
+
+    <div class="form-group">
+      <div class="page-actions">
+        <button type="submit" name="mode" value="file" class="btn" {% if not latest %}disabled{% endif %}>
+          Verificar archivo subido
+        </button>
+        <button type="submit" name="mode" value="stored" class="btn btn-secondary" formnovalidate {% if not latest %}disabled{% endif %}>
+          Verificar firma registrada
+        </button>
+        <a class="btn btn-secondary" href="{{ url_for('m4_signing_tls.sign_doc', doc_id=doc.id) }}">Volver a firmar</a>
+      </div>
+    </div>
+  </form>
+</section>
+
+{% if result %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Resultado de la verificación</h2>
+      {% if result.ok %}
+        <span class="badge badge-ok">Firma válida</span>
+      {% else %}
+        <span class="badge badge-failed">Firma no válida</span>
+      {% endif %}
+    </div>
+
+    {% if result.ok %}
+      <div class="flash flash-success" style="margin-bottom: 1rem;">
+        La firma RSA-PSS es válida y corresponde al SHA-256 verificado.
+      </div>
+    {% else %}
+      <div class="flash flash-error" style="margin-bottom: 1rem;">
+        {{ result.error or "La firma RSA no es válida: el archivo o el hash fue alterado." }}
+      </div>
+    {% endif %}
+
+    {% if result.computed_sha256 is defined %}
+      <table class="kv-table" style="margin-bottom: 0;">
+        <tr><th>Modo</th><td>{{ "Archivo subido" if result.mode == "file" else "Hash firmado registrado" }}</td></tr>
+        {% if result.uploaded_name %}
+          <tr><th>Archivo verificado</th><td>{{ result.uploaded_name }}</td></tr>
+        {% endif %}
+        <tr><th>SHA-256 calculado</th><td><code class="truncate-hash" title="{{ result.computed_sha256 }}">{{ result.computed_sha256 }}</code></td></tr>
+        <tr><th>Hash firmado</th><td><code class="truncate-hash" title="{{ result.signed_hash }}">{{ result.signed_hash }}</code></td></tr>
+        <tr><th>Coincide con el hash firmado</th><td>{{ "Sí" if result.matches_signed_hash else "No" }}</td></tr>
+        <tr><th>Coincide con SHA-256 de la BD</th><td>{{ "Sí" if result.matches_registered_sha256 else "No" }}</td></tr>
+        <tr><th>Firma verificada</th><td class="mono">#{{ result.signature_id }} · {{ result.signer_username }}</td></tr>
+        <tr><th>Fecha de firma (UTC)</th><td><code>{{ result.signed_at }}</code></td></tr>
+        <tr><th>Huella de la firma</th><td><code>{{ result.signature_fingerprint }}…</code></td></tr>
+      </table>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

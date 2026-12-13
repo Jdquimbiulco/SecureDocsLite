@@ -1,0 +1,15 @@
+# Salida de pruebas del Módulo 4 (P06 y P07)
+
+Comando: pytest tests/test_m4_signing_tls.py -v
+Fecha: 2026-12-13 04:55:18 UTC
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/javier/Software/SecureDocsLite/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/javier/Software/SecureDocsLite
+collecting ... collected 2 items
+
+tests/test_m4_signing_tls.py::test_p06_firma_rsa_valida PASSED           [ 50%]
+tests/test_m4_signing_tls.py::test_p07_firma_rsa_invalida_tras_alteracion PASSED [100%]
+
+============================== 2 passed in 1.38s ===============================

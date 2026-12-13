@@ -1,6 +1,6 @@
 # Resultados de Pruebas — SecureDocs Lite
 
-> Generado automáticamente por `pytest` (`tests/conftest.py`) el 2026-12-13 00:51:16 UTC.
+> Generado automáticamente por `pytest` (`tests/conftest.py`) el 2026-12-13 04:56:10 UTC.
 
 | ID | Objetivo | Resultado | Estado |
 | --- | --- | --- | --- |
@@ -9,8 +9,8 @@
 | P03 | Rechazo de código TOTP inválido en verificación MFA | Prueba aprobada. | **PASSED** |
 | P04 | Subida, cifrado AES-256-GCM en disco y descarga íntegra | Prueba aprobada. | **PASSED** |
 | P05 | Detección de manipulación en archivo cifrado (GCM y SHA-256) | Prueba aprobada. | **PASSED** |
-| P06 | Firma RSA-3072 y verificación exitosa sobre hash SHA-256 | pendiente módulo 4 | **SKIPPED** |
-| P07 | Rechazo de firma RSA cuando el archivo o hash es alterado | pendiente módulo 4 | **SKIPPED** |
+| P06 | Firma RSA-3072 y verificación exitosa sobre hash SHA-256 | Prueba aprobada. | **PASSED** |
+| P07 | Rechazo de firma RSA cuando el archivo o hash es alterado | Prueba aprobada. | **PASSED** |
 | P08 | Denegación RBAC/ABAC a documento ajeno y firma no asignada | Prueba aprobada. | **PASSED** |
 | P09 | Acceso permitido mediante regla ABAC explícita (document_access) | Prueba aprobada. | **PASSED** |
 | P11 | Registro y visualización de eventos en audit_log (solo admin) | Prueba aprobada. | **PASSED** |

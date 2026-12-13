@@ -1,0 +1,93 @@
+# Evidencia P10 — Análisis de tráfico TLS con Wireshark
+
+Fecha de captura: 2026-12-12 (UTC-5)
+Interfaz: `lo` (loopback)
+Puerto de la aplicación: `5000` (HTTPS)
+Archivo de captura: `m4_p10_tls_loopback.pcapng`
+
+## 1. Comando de captura
+
+```bash
+tshark -i lo -f "tcp port 5000" -a duration:20 -w m4_p10_tls_loopback.pcapng
+```
+
+Durante la captura se realizaron peticiones HTTPS reales:
+
+```bash
+curl -k https://127.0.0.1:5000/signatures/1/sign
+curl -k -X POST ... https://127.0.0.1:5000/signatures/1/sign
+curl -k -X POST ... https://127.0.0.1:5000/signatures/1/verify
+```
+
+## 2. Apertura en Wireshark (GUI)
+
+1. Abrir `m4_p10_tls_loopback.pcapng`.
+2. Filtro de visualización: `tls`.
+3. Si el puerto 5000 no se diseca automáticamente como TLS:
+   **Analizar → Decodificar como… → TCP port 5000 → TLS**.
+4. Alternativa por línea de comandos:
+
+```bash
+wireshark -d tcp.port==5000,tls -Y "tls" m4_p10_tls_loopback.pcapng
+```
+
+## 3. Protocol Hierarchy (Decode As TLS)
+
+```text
+frame                                    frames:79 bytes:79286
+  eth                                    frames:79 bytes:79286
+    ip                                   frames:79 bytes:79286
+      tcp                                frames:79 bytes:79286
+        tls                              frames:40 bytes:76680
+```
+
+## 4. Handshake observado
+
+```text
+No.  Protocolo  Info
+4    TLSv1.3    Client Hello
+6    TLSv1.3    Server Hello, Change Cipher Spec, Application Data, ...
+18   TLSv1.3    Client Hello
+20   TLSv1.3    Server Hello, Change Cipher Spec, Application Data, ...
+38   TLSv1.3    Client Hello
+40   TLSv1.3    Server Hello, Change Cipher Spec, Application Data, ...
+53   TLSv1.3    Client Hello
+55   TLSv1.3    Server Hello, Change Cipher Spec, Application Data, ...
+68   TLSv1.3    Client Hello
+70   TLSv1.3    Server Hello, Change Cipher Spec, Application Data, ...
+```
+
+Cipher suite negociada: `0x1302` = **TLS_AES_256_GCM_SHA384**.
+Protocolo efectivo: **TLS 1.3** (el campo heredado `0x0303` corresponde a TLS 1.2
+y es normal en el Client/Server Hello de TLS 1.3).
+
+## 5. Comprobación de que no hay HTTP en claro
+
+```bash
+tshark -r m4_p10_tls_loopback.pcapng -d tcp.port==5000,tls -Y "http" | wc -l
+# 0
+```
+
+Búsqueda de cadenas sensibles dentro de la captura:
+
+```bash
+tshark -r m4_p10_tls_loopback.pcapng -d tcp.port==5000,tls \
+  -Y 'frame contains "csrf_token" || frame contains "Firma válida" || frame contains "POST /signatures"' | wc -l
+# 0
+```
+
+El análisis **Follow → TCP Stream** muestra únicamente bytes binarios cifrados;
+no se observan rutas, formularios, cookies de sesión ni el token CSRF.
+
+## 6. Conclusión
+
+- El tráfico del puerto 5000 se negocia mediante **TLS 1.3**.
+- Solo aparecen handshakes y registros `Application Data` cifrados.
+- No se identifican peticiones HTTP ni contenido de formularios en texto plano.
+- Por tanto, se cumple **RF09 / P10**: la aplicación opera mediante HTTPS y el
+  contenido no es legible al inspeccionar la red.
+
+## 7. Captura de pantalla
+
+`m4_p10_wireshark_tls.png` muestra Wireshark con el filtro `tls`, el Client Hello
+(frame 4), el Server Hello (frame 6) y los paquetes `Application Data` de TLS 1.3.

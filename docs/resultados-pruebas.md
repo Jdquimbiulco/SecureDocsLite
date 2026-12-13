@@ -1,6 +1,6 @@
 # Resultados de Pruebas — SecureDocs Lite
 
-> Generado automáticamente por `pytest` (`tests/conftest.py`) el 2026-12-13 00:51:16 UTC.
+> Generado automáticamente por `pytest` (`tests/conftest.py`) el 2026-12-13 23:14:55 UTC.
 
 | ID | Objetivo | Resultado | Estado |
 | --- | --- | --- | --- |

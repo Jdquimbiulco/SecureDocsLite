@@ -196,6 +196,28 @@ def test_p09_acceso_explicito_y_revocacion(app, client):
     assert any(e["result"] == "DENIED" for e in events)
 
 
+def test_listado_documental_filtrado_por_autorizacion(app, client):
+    """La colección /documents/ solo muestra metadatos autorizados (M2 + M3)."""
+    with login_as(client, "empleado1"):
+        body = client.get("/documents/").get_data(as_text=True)
+    assert "presupuesto_2026_demo.pdf" in body
+    assert "arquitectura_red_demo.txt" not in body
+    assert "politica_uso_publica.pdf" not in body
+
+    with login_as(client, "empleado2"):
+        body = client.get("/documents/").get_data(as_text=True)
+    assert "arquitectura_red_demo.txt" in body
+    # Acceso explícito de document_access permite ver el documento de Finanzas.
+    assert "presupuesto_2026_demo.pdf" in body
+    assert "politica_uso_publica.pdf" not in body
+
+    with login_as(client, "admin"):
+        body = client.get("/documents/").get_data(as_text=True)
+    assert "politica_uso_publica.pdf" in body
+    assert "presupuesto_2026_demo.pdf" not in body
+    assert "arquitectura_red_demo.txt" not in body
+
+
 @pytest.mark.caso(id="P11", objetivo="Registro y visualización de eventos en audit_log (solo admin)")
 def test_p11_auditoria_solo_admin_y_eventos_persistidos(app, client):
     """Empleado 403; admin 200 con eventos UTC; auditoría persistida."""

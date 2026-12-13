@@ -65,31 +65,29 @@ fuera del repositorio. Los HTTP 200 de detalle en P09 prueban autorización sobr
 no descarga ni cifrado. M2 ya implementa cifrado en main 54b537d; M4 continúa
 provisional y sus HTTP 200 no demuestran firma criptográfica.
 
-Resultado del 12 de diciembre de 2026: **M3: 17 passed**. Suite completa:
-**2 failed, 21 passed, 2 skipped**, sobre main `54b537d`.
-P01 falla en la colección y P05 intenta cargar como admin, mientras la política
-de mínimos de M3 solo permite upload al empleado. P04 de M2 sí pasa.
-Para resolver P05, el responsable de M2 debe ejecutar ese escenario con empleado
-propietario, o el equipo debe acordar ampliar la política de upload explícitamente.
-No se amplían permisos únicamente para satisfacer una prueba.
+Resultado del 12 de diciembre de 2026 tras integrar M2 + M3: **24 passed,
+2 skipped** (P06/P07 de M4 continúan pendientes). La suite completa queda verde
+sin omitir ni relajar reglas de autorización.
 
-## Integración pendiente con M1/M2
+## Integración resuelta con M1/M2
 
-La ruta actual `/documents/` comprueba un permiso global y después muestra todos
-los documentos. M3 deniega `authorize(user, 'read', 'documents')` para evitar
-exponer metadatos sin autorización individual. Por ello la prueba P01 de M1
-completa contraseña y MFA, pero falla al esperar HTTP 200 en esa colección.
-La autenticación sí establece la sesión. No se debe resolver dando bypass a admin.
-
-Cambio propuesto para el responsable de M2, antes de renderizar la colección:
+La ruta `/documents/` ya no muestra todos los metadatos: M2 autoriza cada
+documento antes de renderizar la colección, de modo que P01 completa contraseña,
+TOTP y obtiene HTTP 200 con únicamente los documentos permitidos. No se añadió
+un bypass de administrador.
 
 ```python
-# Exigir primero sesión autenticada con login_required de M1.
+# app/modules/m2_documents/routes.py
 user = current_user()
-docs = [doc for doc in list_documents() if authorize(user, "read", doc)]
-# Renderizar únicamente docs; conservar authorize por ID en detalle y descarga.
+docs = [
+    doc for doc in list_documents()
+    if authorize(user, "read", resource=f"document:{doc['id']}")
+]
+# El detalle, la descarga y la verificación conservan su authorize por ID.
 ```
 
-M1 puede conservar su redirección cuando M2 aplique el filtro. Hasta esa
-integración, el acceso directo a un documento autorizado y a `/admin/audit`
-funciona. Los módulos de compañeros y archivos congelados no fueron modificados.
+La prueba P05 de M2 se ejecuta ahora con `empleado1` como propietario, coherente
+con la matriz de roles (el administrador no carga documentos). El escenario de
+manipulación, la detección GCM/SHA-256 y la auditoría FAILED no cambian.
+Se añadió una prueba de integración que verifica que el listado no filtra
+metadatos de otros departamentos y que respeta `document_access`.

@@ -31,5 +31,7 @@ class Config:
     # Límite de tamaño de subida (10 MB)
     MAX_CONTENT_LENGTH: int = 10 * 1024 * 1024
 
-    # Protección CSRF con Flask-WTF
+    # Protección CSRF con Flask-WTF (el token CSRF sigue siendo obligatorio;
+    # se desactiva la exigencia estricta de Referer en HTTPS local autofirmado)
     WTF_CSRF_ENABLED: bool = True
+    WTF_CSRF_SSL_STRICT: bool = False

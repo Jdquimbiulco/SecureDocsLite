@@ -1,76 +1,79 @@
 # SecureDocs Lite
 
-Proyecto universitario de Seguridad Informática para gestión segura de documentos. Diseñado para desarrollarse **en paralelo por 4 integrantes**, cada uno en su módulo independiente, mediante contratos fijos y *stubs* funcionales desde el primer día.
+Aplicación web de gestión documental segura desarrollada para **Seguridad Informática**, con autenticación en dos pasos (Argon2id + TOTP), cifrado en reposo (AES-256-GCM), verificación de integridad (SHA-256), firma digital (RSA-3072), control de acceso (RBAC + ABAC), auditoría UTC y transporte HTTPS/TLS.
 
-## Stack Tecnológico
+## Stack
 
-- **Backend:** Python 3.11+, Flask (app factory + blueprints), SQLite (`sqlite3` estándar)
-- **Frontend:** Plantillas Jinja2 con HTML/CSS simple (sin frameworks JS)
-- **Seguridad:** `cryptography` (AES-256-GCM, RSA-3072), `argon2-cffi`, `pyotp`, `qrcode[pil]`, `flask-wtf` (CSRF)
-- **Utilidades y pruebas:** `python-dotenv`, `pytest`
+Python 3.11+ · Flask · SQLite (`sqlite3`) · Jinja2 · `cryptography` · `argon2-cffi` · `pyotp` · `qrcode[pil]` · `flask-wtf` · `pytest`
 
-Sin Keycloak, sin servicios externos.
+## Módulos y responsables
 
-## Módulos y Responsables
+| Módulo | Responsable | Carpeta | Pruebas |
+| --- | --- | --- | --- |
+| M1 — Usuarios y autenticación | Juan | `app/modules/m1_auth/` | P01–P03 |
+| M2 — Documentos y cifrado | Jerson | `app/modules/m2_documents/` | P04–P05 |
+| M3 — Autorización y auditoría | Erickoso | `app/modules/m3_authz_audit/` | P08, P09, P11 |
+| M4 — Firma RSA, HTTPS y Wireshark | JaGuaquin | `app/modules/m4_signing_tls/` | P06, P07, P10 |
 
-| Módulo | Responsable | Carpeta | Rutas principales | Pruebas |
-| --- | --- | --- | --- | --- |
-| Módulo 1 — Usuarios y autenticación | Juan | `app/modules/m1_auth/` | `/auth/login`, `/auth/mfa`, `/auth/logout`, `/auth/mfa/setup`, `/admin/users` | P01, P02, P03 |
-| Módulo 2 — Documentos y cifrado | Jerson | `app/modules/m2_documents/` | `/documents/`, `/documents/upload`, `/documents/<id>`, `/documents/<id>/download`, `/documents/<id>/verify-integrity` | P04, P05 |
-| Módulo 3 — Autorización y auditoría | Erickoso | `app/modules/m3_authz_audit/` | `/admin/audit` | P08, P09, P11 |
-| Módulo 4 — Firma RSA, HTTPS y Wireshark | JaGuaquin | `app/modules/m4_signing_tls/` | `/signatures/<doc_id>/sign`, `/signatures/<doc_id>/verify` | P06, P07, P10 (manual) |
+---
 
-## Instalación
+## Opción 1: Levantar con Docker (recomendado para evaluación)
+
+Requisitos: **Docker** y **Docker Compose**.
+
+```bash
+docker compose up --build
+```
+
+El contenedor inicializa automáticamente la base de datos SQLite, las claves AES-256 / RSA-3072, el certificado TLS autofirmado y los datos de prueba (`seed.py`).
+
+- **URL:** `https://127.0.0.1:5000` *(aceptar advertencia de certificado autofirmado en el navegador)*
+- **Detener:** `docker compose down`
+- **Reiniciar BD desde cero:** `rm -rf instance/securedocs.db keys/* storage/* && docker compose up --build`
+
+---
+
+## Opción 2: Levantar en local (`venv`)
+
+Requisitos: **Python 3.11+** y **OpenSSL**.
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate   # En Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env
-```
 
-## Inicialización (primera vez)
+python scripts/init_db.py        # Crea instance/securedocs.db
+python scripts/init_keys.py      # Genera clave AES-256 y par RSA-3072 en keys/
+bash scripts/gen_cert.sh         # Genera certificado TLS en keys/
+python scripts/seed.py           # Crea usuarios, QRs en keys/qr/ y docs de prueba
 
-```bash
-python scripts/init_db.py      # Crea instance/securedocs.db desde schema.sql
-python scripts/init_keys.py    # Genera clave AES-256 y par RSA-3072 en keys/
-bash scripts/gen_cert.sh       # Genera certificado TLS autofirmado (requiere OpenSSL)
-python scripts/seed.py         # Crea usuarios y 3 documentos ficticios de metadata + QR en keys/qr/
-```
-
-Contraseña de desarrollo de los usuarios sembrados (`admin`, `gerente`, `empleado1`, `empleado2`): `DevPassword123!`.
-
-## Ejecución
-
-```bash
 python run.py
 ```
 
-- Si existen `keys/cert.pem` y `keys/key.pem`, la app arranca en **`https://127.0.0.1:5000`**.
-- Si no existen, arranca en **`http://127.0.0.1:5000`** mostrando una advertencia en consola.
-- La ruta raíz `/` redirige a `/documents/`.
+Abre **`https://127.0.0.1:5000`** en tu navegador.
 
-## Modo desarrollo con `DEV_FAKE_USER`
+---
 
-Mientras el Módulo 1 no tenga el login real terminado, puedes simular un usuario autenticado sin iniciar sesión:
+## Credenciales de prueba
+
+Contraseña para todos los usuarios sembrados: **`DevPassword123!`**
+
+| Usuario | Rol | Departamento | QR TOTP |
+| --- | --- | --- | --- |
+| `admin` | `admin` | Administración | `keys/qr/admin.png` |
+| `gerente` | `gerente` | Finanzas | `keys/qr/gerente.png` |
+| `empleado1` | `empleado` | Finanzas | `keys/qr/empleado1.png` |
+| `empleado2` | `empleado` | TI | `keys/qr/empleado2.png` |
+
+Escanea el archivo PNG de `keys/qr/` con **Google Authenticator** (o Aegis / Authy / Ente Auth) para obtener los códigos TOTP de 6 dígitos.
+
+---
+
+## Ejecutar pruebas automatizadas
 
 ```bash
-DEV_FAKE_USER=admin python run.py
+pytest -v
 ```
 
-Valores disponibles tras ejecutar `scripts/seed.py`: `admin`, `gerente`, `empleado1` (Finanzas), `empleado2` (TI).
-
-## Ejecutar pruebas
-
-```bash
-pytest
-```
-
-En el esqueleto inicial, las pruebas aparecen como `skipped` sin errores de importación y `tests/conftest.py` genera automáticamente el resumen en [`docs/resultados-pruebas.md`](docs/resultados-pruebas.md).
-
-## Documentación clave
-
-- [`docs/arquitectura.md`](docs/arquitectura.md) — Diagrama de arquitectura y modelo de datos (Mermaid)
-- [`docs/CONTRATOS.md`](docs/CONTRATOS.md) — Contratos fijos entre módulos
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Flujo de ramas, PRs y archivos congelados
-- [`docs/prompts/`](docs/prompts/) — Prompts listos para que cada integrante trabaje su módulo
+*(Con Docker: `docker compose exec securedocs pytest -v`)*

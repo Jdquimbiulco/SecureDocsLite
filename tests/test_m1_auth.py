@@ -228,3 +228,25 @@ def test_create_user_y_admin_users(app, client, monkeypatch):
         cu = current_user()
         assert cu is not None
         assert cu["username"] == "gerente"
+
+
+def test_totp_anti_replay_rechaza_codigo_reutilizado(app, client, monkeypatch):
+    """Verifica que un mismo código TOTP no pueda reutilizarse dos veces."""
+    monkeypatch.delenv("DEV_FAKE_USER", raising=False)
+
+    with app.app_context():
+        admin_row = get_user_by_username("admin")
+        assert admin_row is not None
+        code = pyotp.TOTP(admin_row["totp_secret"]).now()
+
+    # Primer uso: válido
+    client.post("/auth/login", data={"username": "admin", "password": DEV_PASSWORD})
+    resp1 = client.post("/auth/mfa", data={"totp_code": code}, follow_redirects=False)
+    assert resp1.status_code == 302
+
+    # Cerrar sesión e intentar reutilizar el mismo código dentro de la ventana
+    client.get("/auth/logout")
+    client.post("/auth/login", data={"username": "admin", "password": DEV_PASSWORD})
+    resp2 = client.post("/auth/mfa", data={"totp_code": code}, follow_redirects=False)
+    assert resp2.status_code == 401
+    assert "Código TOTP inválido" in resp2.get_data(as_text=True)

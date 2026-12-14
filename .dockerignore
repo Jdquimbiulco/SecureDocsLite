@@ -1,0 +1,15 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+instance/*
+!instance/.gitkeep
+keys/*
+!keys/.gitkeep
+storage/*
+!storage/.gitkeep
+Proyecto_Parcial_SecureDocs_Lite.docx
+docs/evidencias/

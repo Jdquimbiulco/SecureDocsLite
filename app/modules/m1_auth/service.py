@@ -20,6 +20,8 @@ import functools
 import io
 import os
 import sqlite3
+import threading
+import time
 from typing import Any, Callable
 
 import pyotp
@@ -164,13 +166,36 @@ def verify_credentials(username: str, password: str) -> dict[str, Any] | None:
     return user
 
 
-def verify_totp_code(totp_secret: str, code: str) -> bool:
-    """Valida un código TOTP de 6 dígitos con ventana mínima de tolerancia."""
+_TOTP_LOCK = threading.Lock()
+_USED_TOTP_CODES: dict[tuple[int, str, str], float] = {}
+_TOTP_REPLAY_TTL_SECONDS = 90.0
+
+
+def verify_totp_code(
+    totp_secret: str,
+    code: str,
+    user_id: int | None = None,
+) -> bool:
+    """Valida un código TOTP de 6 dígitos y evita su reutilización (anti-replay)."""
     clean_code = code.strip().replace(" ", "")
     if not clean_code.isdigit() or len(clean_code) != 6:
         return False
     totp = pyotp.TOTP(totp_secret)
-    return bool(totp.verify(clean_code, valid_window=1))
+    if not totp.verify(clean_code, valid_window=1):
+        return False
+
+    if user_id is not None:
+        now = time.monotonic()
+        key = (int(user_id), totp_secret, clean_code)
+        with _TOTP_LOCK:
+            expired = [k for k, exp in _USED_TOTP_CODES.items() if exp <= now]
+            for k in expired:
+                del _USED_TOTP_CODES[k]
+            if key in _USED_TOTP_CODES:
+                return False
+            _USED_TOTP_CODES[key] = now + _TOTP_REPLAY_TTL_SECONDS
+
+    return True
 
 
 def get_totp_provisioning_uri(username: str, totp_secret: str) -> str:

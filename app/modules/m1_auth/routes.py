@@ -72,7 +72,7 @@ def mfa():
 
     if request.method == "POST":
         code = request.form.get("totp_code", "")
-        if not verify_totp_code(user["totp_secret"], code):
+        if not verify_totp_code(user["totp_secret"], code, user_id=int(user["id"])):
             audit.log(
                 action="mfa_verify",
                 resource="auth",

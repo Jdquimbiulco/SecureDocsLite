@@ -54,9 +54,13 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             user = None
         return {"current_user": user}
 
-    # Ruta raíz: redirige a la lista de documentos
+    # Ruta raíz: si no hay sesión activa redirige a login; si hay sesión, al panel de documentos
     @app.route("/")
     def index():
+        from app.modules.m1_auth.service import current_user
+
+        if current_user() is None:
+            return redirect(url_for("m1_auth.login"))
         return redirect(url_for("m2_documents.list_docs"))
 
     return app

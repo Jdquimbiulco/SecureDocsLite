@@ -25,58 +25,64 @@
       </a>
 
       <nav class="sidebar-nav" aria-label="Navegación principal">
-        <div class="nav-group-label">Principal</div>
-        <a class="nav-link {% if request.endpoint == 'm2_documents.list_docs' %}active{% endif %}" href="{{ url_for('m2_documents.list_docs') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
-          </svg>
-          <span>Inicio / Dashboard</span>
-        </a>
+        {% if current_user %}
+          <div class="nav-group-label">Principal</div>
+          <a class="nav-link {% if request.endpoint == 'm2_documents.list_docs' %}active{% endif %}" href="{{ url_for('m2_documents.list_docs') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+            </svg>
+            <span>Inicio / Dashboard</span>
+          </a>
 
-        <div class="nav-group-label">Documentos</div>
-        <a class="nav-link {% if request.endpoint in ('m2_documents.view_doc', 'm2_documents.download_doc', 'm2_documents.verify_integrity', 'm4_signing_tls.sign_doc', 'm4_signing_tls.verify_doc') %}active{% endif %}" href="{{ url_for('m2_documents.list_docs') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-          <span>Gestión de documentos</span>
-        </a>
-        <a class="nav-link {% if request.endpoint == 'm2_documents.upload_doc' %}active{% endif %}" href="{{ url_for('m2_documents.upload_doc') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>Subir documento</span>
-        </a>
+          <div class="nav-group-label">Documentos</div>
+          <a class="nav-link {% if request.endpoint in ('m2_documents.view_doc', 'm2_documents.download_doc', 'm2_documents.verify_integrity', 'm4_signing_tls.sign_doc', 'm4_signing_tls.verify_doc') %}active{% endif %}" href="{{ url_for('m2_documents.list_docs') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>Gestión de documentos</span>
+          </a>
+          {% if current_user.role == 'empleado' %}
+            <a class="nav-link {% if request.endpoint == 'm2_documents.upload_doc' %}active{% endif %}" href="{{ url_for('m2_documents.upload_doc') }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>Subir documento</span>
+            </a>
+          {% endif %}
 
-        <div class="nav-group-label">Administración</div>
-        <a class="nav-link {% if request.endpoint == 'm1_auth.admin_users' %}active{% endif %}" href="{{ url_for('m1_auth.admin_users') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span>Usuarios y roles</span>
-        </a>
-        <a class="nav-link {% if request.endpoint == 'm3_authz_audit.audit_view' %}active{% endif %}" href="{{ url_for('m3_authz_audit.audit_view') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
-          </svg>
-          <span>Auditoría y registros</span>
-        </a>
+          {% if current_user.role == 'admin' %}
+            <div class="nav-group-label">Administración</div>
+            <a class="nav-link {% if request.endpoint == 'm1_auth.admin_users' %}active{% endif %}" href="{{ url_for('m1_auth.admin_users') }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span>Usuarios y roles</span>
+            </a>
+            <a class="nav-link {% if request.endpoint == 'm3_authz_audit.audit_view' %}active{% endif %}" href="{{ url_for('m3_authz_audit.audit_view') }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span>Auditoría y registros</span>
+            </a>
+          {% endif %}
 
-        <div class="nav-group-label">Seguridad y cuenta</div>
-        <a class="nav-link {% if request.endpoint == 'm1_auth.mfa_setup' %}active{% endif %}" href="{{ url_for('m1_auth.mfa_setup') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span>Autenticación y MFA</span>
-        </a>
-        {% if not current_user %}
+          <div class="nav-group-label">Seguridad y cuenta</div>
+          <a class="nav-link {% if request.endpoint == 'm1_auth.mfa_setup' %}active{% endif %}" href="{{ url_for('m1_auth.mfa_setup') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Autenticación y MFA</span>
+          </a>
+        {% else %}
+          <div class="nav-group-label">Acceso</div>
           <a class="nav-link {% if request.endpoint in ('m1_auth.login', 'm1_auth.mfa') %}active{% endif %}" href="{{ url_for('m1_auth.login') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
